@@ -1,0 +1,34 @@
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from pymongo import AsyncMongoClient
+
+from controllers import GameReportController, GameReviewController
+from helpers import get_settings
+from models import GameReportModel, GameReviewModel
+from routes import game_review_router
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    settings = get_settings()
+
+    app.state.db_client = AsyncMongoClient(settings.DATABASE_URL)
+    app.state.db = app.state.db_client[settings.DATABASE_NAME]
+
+    game_review_controller = GameReviewController()
+    game_report_controller = GameReportController(game_review_controller)
+
+    app.state.game_review_controller = game_review_controller
+    app.state.game_report_controller = game_report_controller
+
+    app.state.game_report_model = await GameReportModel.create_instance(app.state.db)
+    app.state.game_review_model = await GameReviewModel.create_instance(app.state.db)
+
+    yield
+
+    await app.state.db_client.close()
+
+
+app = FastAPI(lifespan=lifespan)
+app.include_router(game_review_router)

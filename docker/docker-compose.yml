@@ -1,0 +1,27 @@
+name: chess-coach
+
+services:
+  mongodb:
+    image: mongo:7-jammy
+    
+    container_name: mongodb
+    
+    ports:
+      - "27017:27017"
+
+    volumes:
+      - mongodata:/data/db
+
+    env_file:
+      - .\env\.env.mongodb
+    
+    networks:
+      - backend
+
+    restart: always
+
+networks:
+  backend:
+
+volumes:
+  mongodata:

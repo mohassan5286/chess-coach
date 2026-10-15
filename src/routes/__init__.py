@@ -1,0 +1,1 @@
+from routes.game_review import game_review_router
