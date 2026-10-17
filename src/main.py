@@ -6,7 +6,7 @@ from pymongo import AsyncMongoClient
 from controllers import GameReportController, GameReviewController
 from helpers import get_settings
 from models import GameReportModel, GameReviewModel
-from routes import game_review_router
+from routes import auth_router, game_review_router
 
 
 @asynccontextmanager
@@ -31,4 +31,6 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+
+app.include_router(auth_router)
 app.include_router(game_review_router)

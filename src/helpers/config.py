@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     MONGO_PORT: int = 27017
     DATABASE_NAME: str
 
+    SESSION_COOKIE_NAME: str = "session_id"
+    SESSION_IDLE_DAYS: int = 7
+    COOKIE_SECURE: bool = False
+
     @property
     def DATABASE_URL(self) -> str:
         user = quote_plus(self.MONGO_USERNAME)
