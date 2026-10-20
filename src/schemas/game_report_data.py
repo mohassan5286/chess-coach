@@ -10,6 +10,7 @@ class ReportSummary(BaseModel):
     estimated_elo: int
     accuracy: float
     phase_accuracy: dict[str, float]
+    total_moves: int = 0
 
 
 class DidWellMove(BaseModel):

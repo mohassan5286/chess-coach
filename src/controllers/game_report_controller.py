@@ -35,10 +35,11 @@ class GameReportController(BaseController):
 
     def _get_summary(self, pgn: str, review: dict[str, Any], user: str) -> dict[str, Any]:
         summary = review[GameReviewSourceKey.SUMMARY]
+        moves   = review[GameReviewSourceKey.MOVES]
 
         return {
             "user_color": user,
-            "result": self._get_result(pgn, review[GameReviewSourceKey.MOVES][-1], user),
+            "result": self._get_result(pgn, moves[-1], user),
             "opening": summary[GameReviewSummaryKey.OPENING],
             "estimated_elo": summary[GameReviewSummaryKey.ESTIMATED_ELO][user],
             "accuracy": summary[GameReviewSummaryKey.GAME_ACCURACY][user],
@@ -46,8 +47,11 @@ class GameReportController(BaseController):
                 phase: sides[user]["accuracy"]
                 for phase, sides in summary[GameReviewSummaryKey.PHASES].items()
             },
+            "total_moves": sum(
+                1 for move in moves if move[GameReviewMoveKey.COLOR] == user
+            ),
         }
-
+    
     @staticmethod
     def _get_did_well(user_moves: list[Move]) -> list[Move]:
         strong = ClassificationGroup.STRONG.value

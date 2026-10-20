@@ -9,7 +9,7 @@ from .enums import Database
 class GameReviewModel(BaseModel):
     def __init__(self, db: object):
         super().__init__(db=db)
-        self.collection = self.db[Database.COLLECTION_GAME_REVIEW.value]
+        self.collection = self.db[Database.COLLECTION_GAME_REVIEWS.value]
 
     @classmethod
     async def create_instance(cls, db: object):
