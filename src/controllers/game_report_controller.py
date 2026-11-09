@@ -1,96 +1,118 @@
+import logging
 import re
+from collections import Counter
 from typing import Any
 
-from controllers import BaseController, GameReviewController
+import chess
+from review.summary import move_phases
+
+from controllers import GameReviewController
 from controllers.enums import (
+    AnalysisKey,
     ClassificationGroup,
     Color,
     GameResult,
     GameReviewMoveKey,
-    GameReviewSourceKey,
     GameReviewSummaryKey,
     PGNResult,
-    ReportEnum,
 )
+from helpers.tactic_tags import mistake_tags, strength_tags
+
+logger = logging.getLogger(__name__)
 
 Move = dict[str, Any]
 
 
-class GameReportController(BaseController):
+class GameReportController:
     def __init__(self, review_controller: GameReviewController) -> None:
-        super().__init__()
         self.review_controller = review_controller
 
     def generate_report(self, pgn: str, user_color: str) -> dict[str, Any]:
         review = self.review_controller.game_review(pgn)
+        color = Color(user_color.strip().lower()).value
+        moves = review[AnalysisKey.MOVES]
+        if not moves:
+            raise ValueError("Game review contains no moves")
 
-        user = Color(user_color.strip().lower()).value
-        user_moves = [m for m in review[GameReviewSourceKey.MOVES] if m[GameReviewMoveKey.COLOR] == user]
+        stats = review[AnalysisKey.SUMMARY]
+        phases = move_phases(moves)
+        missed = set(ClassificationGroup.MISSED.value)
+        strong = set(ClassificationGroup.STRONG.value)
+        
+        mine = [i for i, m in enumerate(moves) if m[GameReviewMoveKey.COLOR] == color]
+        classification = {i: self._classification(moves[i]) for i in mine}
+        class_counts = Counter(classification.values())
+        missed_moves = [i for i in mine if classification[i] in missed]
+        strong_moves = [i for i in mine if classification[i] in strong]
 
         return {
-            "summary" : self._get_summary(pgn, review, user),
-            "did_well": self._get_did_well(user_moves),
-            "missed"  : self._get_missed(user_moves),
-        }
-
-    def _get_summary(self, pgn: str, review: dict[str, Any], user: str) -> dict[str, Any]:
-        summary = review[GameReviewSourceKey.SUMMARY]
-        moves   = review[GameReviewSourceKey.MOVES]
-
-        return {
-            "user_color": user,
-            "result": self._get_result(pgn, moves[-1], user),
-            "opening": summary[GameReviewSummaryKey.OPENING],
-            "estimated_elo": summary[GameReviewSummaryKey.ESTIMATED_ELO][user],
-            "accuracy": summary[GameReviewSummaryKey.GAME_ACCURACY][user],
-            "phase_accuracy": {
-                phase: sides[user]["accuracy"]
-                for phase, sides in summary[GameReviewSummaryKey.PHASES].items()
+            "color": color,
+            "opening": stats[GameReviewSummaryKey.OPENING]["name"],
+            "result": self._result(pgn, moves[-1], color),
+            "accuracy": stats[GameReviewSummaryKey.GAME_ACCURACY][color],
+            "estimated_elo": stats[GameReviewSummaryKey.ESTIMATED_ELO][color],
+            "phases_accuracy": {
+                phase: sides[color]["accuracy"]
+                for phase, sides in stats[GameReviewSummaryKey.PHASES].items()
+                if sides.get(color) is not None
             },
-            "total_moves": sum(
-                1 for move in moves if move[GameReviewMoveKey.COLOR] == user
-            ),
+            "total_moves": len(mine),
+            "total_phase_moves": dict(Counter(phases[i] for i in mine)),
+            "missed_move_counts": {c.value: class_counts[c] for c in sorted(missed)},
+            "strong_move_counts": {c.value: class_counts[c] for c in sorted(strong)},
+            "mistakes_by_phase": dict(Counter(phases[i] for i in missed_moves)),
+            "theme_counts": dict(Counter(tag for i in missed_moves for tag in self._missed_tags(moves, i))),
+            "strength_counts": dict(Counter(tag for i in strong_moves for tag in self._strong_tags(moves, i)))
         }
-    
-    @staticmethod
-    def _get_did_well(user_moves: list[Move]) -> list[Move]:
-        strong = ClassificationGroup.STRONG.value
-        moves = sorted(
-            (m for m in user_moves if m[GameReviewMoveKey.CLASSIFICATION] in strong),
-            key=lambda m: strong.index(m[GameReviewMoveKey.CLASSIFICATION]),
-        )
-        return [
-            {
-                "fen_before": m[GameReviewMoveKey.FEN_BEFORE],
-                "type": m[GameReviewMoveKey.CLASSIFICATION],
-            }
-            for m in moves[:ReportEnum.MAX_DID_WELL.value]
-        ]
 
-    def _get_missed(self, user_moves: list[Move]) -> list[Move]:
-        moves = sorted(
-            (
-                m for m in user_moves
-                if m[GameReviewMoveKey.CLASSIFICATION] in ClassificationGroup.MISSED.value
-            ),
-            key=self._swing,
-        )
-        return [
-            {
-                "fen_before": m[GameReviewMoveKey.FEN_BEFORE],
-                "type": m[GameReviewMoveKey.CLASSIFICATION],
-                "best": (m[GameReviewMoveKey.TOP_MOVES] or [None])[0],
-                "swing": self._swing(m),
-            }
-            for m in moves[:ReportEnum.MAX_MISSED.value]
-        ]
+    def _missed_tags(self, moves: list[Move], index: int) -> list[str]:
+        try:
+            current = moves[index]
+            following = moves[index + 1] if index + 1 < len(moves) else None
+            board, move = self._board_and_move(current)
+            if move is None:
+                return []
+            replies = following[GameReviewMoveKey.TOP_MOVES] if following else []
+            tags = mistake_tags(board, move, current[GameReviewMoveKey.TOP_MOVES], replies)
+            return sorted(tags)
+        except Exception:
+            logger.exception("Mistake tagging failed (move index %s)", index)
+            return []
 
-    @staticmethod
-    def _swing(move: Move) -> float:
-        return round(move[GameReviewMoveKey.WIN_AFTER] - move[GameReviewMoveKey.WIN_BEFORE], 2)
+    def _strong_tags(self, moves: list[Move], index: int) -> list[str]:
+        try:
+            current = moves[index]
+            board, move = self._board_and_move(current)
+            if move is None:
+                return []
+
+            previous = None
+            if index:
+                previous_board, previous_move = self._board_and_move(moves[index - 1])
+                if previous_move:
+                    previous = (previous_board, previous_move)
+
+            tags = strength_tags(board, move, current[GameReviewMoveKey.TOP_MOVES], previous)
+            return sorted(tags)
+        except Exception:
+            logger.exception("Strength tagging failed (move index %s)", index)
+            return []
 
     @staticmethod
-    def _get_result(pgn: str, last_move: Move, user: str) -> str:
+    def _board_and_move(move: Move) -> tuple[chess.Board, chess.Move | None]:
+        board = chess.Board(move[GameReviewMoveKey.FEN_BEFORE])
+        try:
+            return board, board.parse_san(move[GameReviewMoveKey.SAN])
+        except ValueError:
+            return board, None
+
+    @staticmethod
+    def _classification(move: Move) -> str:
+        value = move[GameReviewMoveKey.CLASSIFICATION]
+        return str(getattr(value, "value", value))
+
+    @staticmethod
+    def _result(pgn: str, last_move: Move, color: str) -> str:
         tag = re.search(r'\[Result\s+"([^"]+)"', pgn)
         result = tag.group(1) if tag else None
         if result == PGNResult.DRAW.value:
@@ -105,5 +127,5 @@ class GameReportController(BaseController):
 
         if winner is None:
             return GameResult.UNKNOWN.value
-        return (GameResult.WON if winner == user else GameResult.LOST).value
+        return (GameResult.WON if winner == color else GameResult.LOST).value
     

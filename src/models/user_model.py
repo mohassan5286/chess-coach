@@ -14,28 +14,26 @@ DUMMY_HASH = ph.hash("dummy-password")
 
 
 class UserModel(BaseModel):
-    def __init__(self, db: object):
+    def __init__(self, db: object) -> None:
         super().__init__(db=db)
         self.collection = self.db[Database.COLLECTION_USERS.value]
 
     @classmethod
-    async def create_instance(cls, db: object):
+    async def create_instance(cls, db: object) -> "UserModel":
         instance = cls(db=db)
         await instance.init_collection()
         return instance
 
-    async def init_collection(self):
+    async def init_collection(self) -> None:
         for index in UserDocument.get_indexes():
-            await self.collection.create_index(
-                index["key"], name=index["name"], unique=index["unique"]
-            )
+            options = {k: v for k, v in index.items() if k != "key"}
+            await self.collection.create_index(index["key"], **options)
 
-    async def signup(self, username: str, password: str):
-        password_hash = await asyncio.to_thread(ph.hash, password)
+    async def signup(self, username: str, password: str) -> UserDocument | None:
         user = UserDocument(
             username=username,
             username_lower=username.lower(),
-            password_hash=password_hash,
+            password_hash=await asyncio.to_thread(ph.hash, password),
         )
 
         try:
@@ -45,7 +43,7 @@ class UserModel(BaseModel):
 
         return user
 
-    async def login(self, username: str, password: str):
+    async def login(self, username: str, password: str) -> UserDocument | None:
         record = await self.collection.find_one({"username_lower": username.lower()})
         stored_hash = record["password_hash"] if record else DUMMY_HASH
 
@@ -54,5 +52,5 @@ class UserModel(BaseModel):
         except (VerifyMismatchError, InvalidHashError):
             return None
 
-        return UserDocument(**record) if record else None
+        return UserDocument.model_validate(record) if record else None
     

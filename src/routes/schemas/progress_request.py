@@ -1,52 +1,47 @@
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from controllers.enums import Color, ProgressPeriod
+from models.enums import ProgressMetric
 
 MIN_YEAR, MAX_YEAR = 2000, 2100
 
 
-def _check_timezone(tz: str) -> str:
-    try:
-        ZoneInfo(tz)
-    except (ZoneInfoNotFoundError, ValueError):
-        raise ValueError("Invalid timezone")
-    return tz
+class ProgressRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "example": {
+                "metric": "accuracy",
+                "period": "month",
+                "year": 2026,
+                "month": 11,
+                "color": "white",
+                "tz": "Africa/Cairo",
+            }
+        },
+    )
 
-
-class MonthProgressRequest(BaseModel):
-    month: str  # YYYY-MM
+    metric: ProgressMetric
+    period: ProgressPeriod = ProgressPeriod.MONTH
+    year: int | None = Field(default=None, ge=MIN_YEAR, le=MAX_YEAR)
+    month: int | None = Field(default=None, ge=1, le=12)
+    color: Color | None = None
     tz: str = "UTC"
 
-    @field_validator("month")
+    @field_validator("tz")
     @classmethod
-    def validate_month(cls, value: str) -> str:
+    def validate_tz(cls, value: str) -> str:
         try:
-            year, month = (int(part) for part in value.split("-"))
-        except ValueError:
-            raise ValueError("month must be in YYYY-MM format")
-        if not 1 <= month <= 12 or not MIN_YEAR <= year <= MAX_YEAR:
-            raise ValueError(f"month must be between {MIN_YEAR}-01 and {MAX_YEAR}-12")
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError, OSError):
+            raise ValueError("Invalid timezone")
         return value
 
-    @field_validator("tz")
-    @classmethod
-    def validate_tz(cls, value: str) -> str:
-        return _check_timezone(value)
-
-
-class YearProgressRequest(BaseModel):
-    year: int
-    tz: str = "UTC"
-
-    @field_validator("year")
-    @classmethod
-    def validate_year(cls, value: int) -> int:
-        if not MIN_YEAR <= value <= MAX_YEAR:
-            raise ValueError(f"year must be between {MIN_YEAR} and {MAX_YEAR}")
-        return value
-
-    @field_validator("tz")
-    @classmethod
-    def validate_tz(cls, value: str) -> str:
-        return _check_timezone(value)
+    @model_validator(mode="after")
+    def validate_month(self) -> "ProgressRequest":
+        if self.month is not None and self.period != ProgressPeriod.MONTH:
+            raise ValueError("month is only valid with period=month")
+        return self
     

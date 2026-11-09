@@ -1,31 +1,22 @@
 from pydantic import BaseModel
 
-from controllers.enums import Color, GameResult, MoveClassification
+from controllers.enums import Color, GameResult
 
-
-class ReportSummary(BaseModel):
-    user_color: Color
-    result: GameResult
-    opening: str
-    estimated_elo: int
-    accuracy: float
-    phase_accuracy: dict[str, float]
-    total_moves: int = 0
-
-
-class DidWellMove(BaseModel):
-    fen_before: str
-    type: MoveClassification
-
-
-class MissedMove(BaseModel):
-    fen_before: str
-    type: MoveClassification
-    best: str | None
-    swing: float
+Counts = dict[str, int]
 
 
 class GameReportData(BaseModel):
-    summary: ReportSummary
-    did_well: list[DidWellMove]
-    missed: list[MissedMove]
+    color: Color
+    opening: str
+    result: GameResult
+    accuracy: float
+    estimated_elo: int
+    phases_accuracy: dict[str, float]
+    total_moves: int
+    total_phase_moves: Counts
+    missed_move_counts: Counts
+    strong_move_counts: Counts
+    mistakes_by_phase: Counts
+    theme_counts: Counts
+    strength_counts: Counts
+    

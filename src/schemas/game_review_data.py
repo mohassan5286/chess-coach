@@ -1,15 +1,20 @@
 from pydantic import BaseModel
 
 
+class Opening(BaseModel):
+    eco: str | None = None
+    name: str
+
+
 class Summary(BaseModel):
     game_accuracy: dict[str, float]
     estimated_elo: dict[str, float]
-    phases: dict[str, dict[str, dict[str, float | str]]]
+    phases: dict[str, dict[str, dict[str, float | str] | None]]
     move_classification_counts: dict[str, dict[str, int]]
-    opening: str
+    opening: Opening
 
 
-class Moves(BaseModel):
+class Move(BaseModel):
     ply: int
     color: str
     san: str
@@ -24,5 +29,5 @@ class Moves(BaseModel):
 
 class GameReviewData(BaseModel):
     summary: Summary
-    moves: list[Moves]
+    moves: list[Move]
     

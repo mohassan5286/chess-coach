@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     DATABASE_NAME: str
 
     SESSION_COOKIE_NAME: str = "session_id"
-    SESSION_IDLE_DAYS: int = 7
+    COOKIE_MAX_AGE: int = 60 * 60 * 24 * 365
     COOKIE_SECURE: bool = False
 
     @property

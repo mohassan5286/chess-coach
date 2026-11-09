@@ -20,19 +20,16 @@ class GameReviewMoveKey(StrEnum):
     WIN_AFTER = "win_after"
     ACCURACY = "accuracy"
     CLASSIFICATION = "classification"
-    PHASES = "phases"
 
 
-class GameReviewSourceKey(StrEnum):
+class AnalysisKey(StrEnum):
     SUMMARY = "summary"
     MOVES = "moves"
-    HEADERS = "headers"
     ACCURACY = "accuracy"
     ESTIMATED_RATING = "estimated_rating"
     PHASES = "phases"
-    COUNTS = "counts"
+    CLASSIFICATION_COUNTS  = "counts"
     OPENING = "opening"
-    ECO = "ECO"
     BEST_MOVE = "best_move"
     LINE = "line"
     PLY = "ply"
@@ -47,3 +44,4 @@ class GameReviewSourceKey(StrEnum):
 
 class GameReviewDefault(StrEnum):
     UNKNOWN_OPENING = "Unknown Opening"
+    

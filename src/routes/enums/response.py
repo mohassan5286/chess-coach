@@ -11,5 +11,4 @@ class Response(Enum):
     LOGIN_SUCCESS       = "login_success"
     LOGIN_FAILED        = "login_failed"
     LOGOUT_SUCCESS      = "logout_success"
-    UNAUTHORIZED        = "unauthorized"
     

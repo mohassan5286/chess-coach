@@ -1,12 +1,12 @@
-from enum import Enum
+from enum import Enum, StrEnum
 
 
-class Color(str, Enum):
+class Color(StrEnum):
     WHITE = "white"
     BLACK = "black"
 
 
-class MoveClassification(str, Enum):
+class MoveClassification(StrEnum):
     BRILLIANT = "brilliant"
     GREAT = "great"
     MISTAKE = "mistake"
@@ -26,19 +26,14 @@ class ClassificationGroup(Enum):
     )
 
 
-class ReportEnum(Enum):
-    MAX_DID_WELL = 2
-    MAX_MISSED = 5
-
-
-class GameResult(str, Enum):
+class GameResult(StrEnum):
     WON = "won"
     LOST = "lost"
     DREW = "drew"
     UNKNOWN = "unknown"
 
 
-class PGNResult(str, Enum):
+class PGNResult(StrEnum):
     WHITE_WINS = "1-0"
     BLACK_WINS = "0-1"
     DRAW = "1/2-1/2"
