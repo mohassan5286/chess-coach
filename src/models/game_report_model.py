@@ -157,7 +157,12 @@ class GameReportModel(BaseModel):
         return result
 
     async def _openings(self, match: dict) -> list[dict]:
-        match = {**match, ReportField.OPENING.path: {"$ne": GameReviewDefault.UNKNOWN_OPENING.value}}
+        match = {
+            **match,
+            ReportField.OPENING.path: {
+                "$nin": [GameReviewDefault.UNKNOWN_OPENING.value, None]
+            },
+        }
         results_group, results_project = _results()
         return await self._run([
             {"$match": match},
@@ -168,7 +173,7 @@ class GameReportModel(BaseModel):
                 **_weighted("accuracy", ReportField.ACCURACY.value, ReportField.TOTAL_MOVES.value),
                 **_weighted("elo", ReportField.ESTIMATED_ELO.value, ReportField.TOTAL_MOVES.value),
             }},
-            {"$sort": {"games": -1}},
+            {"$sort": {"games": -1, "_id": 1}},
             {"$project": {
                 "_id": 0,
                 "opening": "$_id",

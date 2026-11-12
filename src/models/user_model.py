@@ -2,6 +2,7 @@ import asyncio
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
+from bson import ObjectId
 from pymongo.errors import DuplicateKeyError
 
 from models import BaseModel
@@ -52,5 +53,9 @@ class UserModel(BaseModel):
         except (VerifyMismatchError, InvalidHashError):
             return None
 
+        return UserDocument.model_validate(record) if record else None
+
+    async def get_by_id(self, user_id: ObjectId) -> UserDocument | None:
+        record = await self.collection.find_one({"_id": user_id})
         return UserDocument.model_validate(record) if record else None
     
