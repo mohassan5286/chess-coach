@@ -5,12 +5,12 @@ from bson import ObjectId
 
 from controllers.enums import ProgressPeriod
 from models.enums import AgentMetric, ProgressGroupFormat
-from models.game_report_model import GameReportModel
+# from models.game_report_model import GameReportModel
 from routes.schemas import ProgressRequest
 
 
 class ProgressController:
-    def __init__(self, report_model: GameReportModel):
+    def __init__(self, report_model):
         self.report_model = report_model
 
     async def get_progress(self, user_id: ObjectId, request: ProgressRequest) -> dict:

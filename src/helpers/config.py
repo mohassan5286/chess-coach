@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     COOKIE_MAX_AGE: int = 60 * 60 * 24 * 365
     COOKIE_SECURE: bool = False
 
+    LLM_PROVIDER: str
+    COHERE_API_KEY: str
+    OPENROUTER_API_KEY: str
+
     @property
     def DATABASE_URL(self) -> str:
         user = quote_plus(self.MONGO_USERNAME)

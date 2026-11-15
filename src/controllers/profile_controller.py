@@ -4,7 +4,7 @@ from bson import ObjectId
 
 from controllers.enums import ProfileField
 from models.enums import AgentMetric, Phase
-from models.game_report_model import GameReportModel
+# from models.game_report_model import GameReportModel
 from models.user_model import UserModel
 from schemas import ProfileData
 
@@ -12,7 +12,7 @@ ALL_TIME_START = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 class ProfileController:
-    def __init__(self, report_model: GameReportModel, user_model: UserModel):
+    def __init__(self, report_model, user_model: UserModel):
         self.report_model = report_model
         self.user_model = user_model
 

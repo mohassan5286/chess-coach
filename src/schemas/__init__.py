@@ -1,3 +1,4 @@
+from .agent_data import AgentData
 from .game_report_data import GameReportData
 from .game_review_data import GameReviewData
 from .profile_data import ProfileData

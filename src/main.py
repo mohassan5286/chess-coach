@@ -3,7 +3,11 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from pymongo import AsyncMongoClient
 
+from agents.coach.graph import build_coach
+from agents.enums import AgentName
+from agents.llm import build_llm
 from controllers import (
+    AgentController,
     GameReportController,
     GameReviewController,
     ProfileController,
@@ -11,7 +15,13 @@ from controllers import (
 )
 from helpers import get_settings
 from models import GameReportModel, GameReviewModel, SessionModel, UserModel
-from routes import auth_router, game_review_router, profile_router, progress_router
+from routes import (
+    agent_router,
+    auth_router,
+    game_review_router,
+    profile_router,
+    progress_router,
+)
 
 
 @asynccontextmanager
@@ -31,6 +41,11 @@ async def lifespan(app: FastAPI):
     app.state.progress_controller = ProgressController(app.state.game_report_model)
     app.state.profile_controller = ProfileController(app.state.game_report_model, app.state.user_model)
 
+    llm = build_llm()
+    app.state.agent_controller = AgentController({
+        AgentName.COACH: build_coach(llm, app.state.game_report_model),
+    })
+
     yield
 
     await app.state.db_client.close()
@@ -42,3 +57,4 @@ app.include_router(auth_router)
 app.include_router(game_review_router)
 app.include_router(progress_router)
 app.include_router(profile_router)
+app.include_router(agent_router)

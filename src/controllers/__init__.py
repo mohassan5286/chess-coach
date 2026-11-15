@@ -1,3 +1,4 @@
+from .agent_controller import AgentController
 from .game_review_controller import GameReviewController
 from .game_report_controller import GameReportController
 from .profile_controller import ProfileController

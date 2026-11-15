@@ -1,3 +1,4 @@
+from .agent_settings import AgentLimit, AgentMessage
 from .game_report_fields import (
     ClassificationGroup,
     Color,

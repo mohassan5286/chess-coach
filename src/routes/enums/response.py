@@ -13,3 +13,7 @@ class Response(Enum):
     LOGOUT_SUCCESS      = "logout_success"
     PROFILE_SUCCESS     = "profile_success"
     PROFILE_FAILED      = "profile_failed"
+    AGENT_SUCCESS       = "agent_success"
+    AGENT_FAILED        = "agent_failed"
+    AGENT_TIMEOUT       = "agent_timeout"
+    AGENT_UNAVAILABLE   = "agent_unavailable"
