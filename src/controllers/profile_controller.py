@@ -2,9 +2,8 @@ from datetime import UTC, datetime, timedelta
 
 from bson import ObjectId
 
-from controllers.enums import ProfileField
+from controllers.enums import ProfileField, ProfileSetting
 from models.enums import AgentMetric, Phase
-# from models.game_report_model import GameReportModel
 from models.user_model import UserModel
 from schemas import ProfileData
 
@@ -23,17 +22,10 @@ class ProfileController:
 
         games    = await self._get_metric(user_id, ProfileField.GAMES)
         results  = await self._get_metric(user_id, ProfileField.RESULTS)
-        accuracy = await self._get_metric(user_id, ProfileField.ACCURACY)
-        elo      = await self._get_metric(user_id, ProfileField.ESTIMATED_ELO)
-        phases   = await self._get_metric(user_id, ProfileField.PHASES_ACCURACY)
-
-        openings = await self.report_model.get_progress(
-            user_id,
-            AgentMetric(ProfileField.OPENINGS.value),
-            ALL_TIME_START,
-            datetime.now(UTC) + timedelta(days=1),
-            "UTC",
-        )
+        accuracy = await self._get_recent_metric(user_id, ProfileField.ACCURACY)
+        elo      = await self._get_recent_metric(user_id, ProfileField.ESTIMATED_ELO)
+        phases   = await self._get_recent_metric(user_id, ProfileField.PHASES_ACCURACY)
+        openings = await self._get_recent_rows(user_id, ProfileField.OPENINGS)
 
         elo_value = elo.get("estimated_elo")
 
@@ -52,13 +44,24 @@ class ProfileController:
             ),
         )
 
-    async def _get_metric(self, user_id: ObjectId, metric: ProfileField) -> dict:
-        rows = await self.report_model.get_progress(
+    async def _get_rows(self, user_id: ObjectId, metric: ProfileField, start: datetime) -> list[dict]:
+        return await self.report_model.get_progress(
             user_id,
             AgentMetric(metric.value),
-            ALL_TIME_START,
+            start,
             datetime.now(UTC) + timedelta(days=1),
             "UTC",
         )
+
+    async def _get_metric(self, user_id: ObjectId, metric: ProfileField) -> dict:
+        rows = await self._get_rows(user_id, metric, ALL_TIME_START)
+        return rows[0] if rows else {}
+
+    async def _get_recent_rows(self, user_id: ObjectId, metric: ProfileField) -> list[dict]:
+        start = datetime.now(UTC) - timedelta(days=ProfileSetting.RECENT_DAYS)
+        return await self._get_rows(user_id, metric, start) or await self._get_rows(user_id, metric, ALL_TIME_START)
+
+    async def _get_recent_metric(self, user_id: ObjectId, metric: ProfileField) -> dict:
+        rows = await self._get_recent_rows(user_id, metric)
         return rows[0] if rows else {}
     

@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     COHERE_API_KEY: str
     OPENROUTER_API_KEY: str
 
+    QDRANT_URL: str
+
     @property
     def DATABASE_URL(self) -> str:
         user = quote_plus(self.MONGO_USERNAME)

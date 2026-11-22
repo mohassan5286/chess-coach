@@ -1,4 +1,5 @@
 from .database import Database
+from .mistake import MistakeField, MistakeKind
 from .progress import (
     AgentMetric,
     Phase,
@@ -6,3 +7,5 @@ from .progress import (
     ProgressMetric,
     ReportField,
 )
+from .puzzle import AttemptField, PuzzleField, PuzzleSource
+from .vector import VectorSetting

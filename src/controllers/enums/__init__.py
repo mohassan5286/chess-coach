@@ -12,6 +12,24 @@ from .game_review_fields import (
     GameReviewMoveKey,
     GameReviewSummaryKey,
 )
-from .profile_fields import ProfileField
+from .practice_settings import (
+    FOCUS_THEMES,
+    PracticeFocus,
+    PracticeSetting,
+)
+from .profile import ProfileField, ProfileSetting
 from .progress_period import ProgressPeriod
+from .puzzle_settings import (
+    TAG_THEMES,
+    AnswerStatus,
+    PuzzleTag,
+    RatingSetting,
+    ScoreSetting,
+    SearchSetting,
+    ServeSetting,
+    SeverityWeight,
+    AnchorSetting,
+    RerankSetting,
+    PieceValue
+)
 from .tags import MistakeTag, StrengthTag

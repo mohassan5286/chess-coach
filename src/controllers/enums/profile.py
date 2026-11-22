@@ -1,4 +1,4 @@
-from enum import StrEnum
+from enum import IntEnum, StrEnum
 
 
 class ProfileField(StrEnum):
@@ -8,4 +8,7 @@ class ProfileField(StrEnum):
     ESTIMATED_ELO = "estimated_elo"
     PHASES_ACCURACY = "phases_accuracy"
     OPENINGS = "openings"
+
+class ProfileSetting(IntEnum):
+    RECENT_DAYS = 90
     

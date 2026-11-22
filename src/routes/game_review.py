@@ -26,7 +26,7 @@ def review_response(code: Response, review: GameReviewData) -> JSONResponse:
     return JSONResponse(
         status_code=status.HTTP_200_OK,
         content={
-            "status": code.value, 
+            "status": code.value,
             "review": review.model_dump(mode="json")
         }
     )
@@ -42,11 +42,12 @@ async def generate(state, game_review_request: GameReviewRequest) -> tuple[GameR
 @game_review_router.post("/game_review")
 async def game_review(request: Request, game_review_request: GameReviewRequest) -> JSONResponse:
     user_id = await get_current_user_id(request)
-    
+
     state = request.app.state
     review_model = state.game_review_model
     report_model = state.game_report_model
-    
+    mistake_controller = state.mistake_controller
+
     pgn_hash = hash_pgn(game_review_request.pgn)
 
     try:
@@ -71,15 +72,17 @@ async def game_review(request: Request, game_review_request: GameReviewRequest) 
             await review_model.delete_by_game_id(game_id)
             raise
 
+        await mistake_controller.create_from_review(user_id, game_id, game_review_request.pgn, game_review_request.user_color)
+
         return review_response(Response.GAME_REVIEW_SUCCESS, review)
 
     except Exception:
         logger.exception("Game review failed")
         return JSONResponse(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                content={
-                    "status": Response.GAME_REVIEW_FAILED.value,
-                    "message": "Failed to generate game review"
-                },
-            )
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            content={
+                "status": Response.GAME_REVIEW_FAILED.value,
+                "message": "Failed to generate game review"
+            },
+        )
     

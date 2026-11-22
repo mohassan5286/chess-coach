@@ -17,6 +17,7 @@ from controllers.enums import (
     PGNResult,
 )
 from helpers.tactic_tags import mistake_tags, strength_tags
+from models.enums import MistakeField
 
 logger = logging.getLogger(__name__)
 
@@ -64,6 +65,26 @@ class GameReportController:
             "theme_counts": dict(Counter(tag for i in missed_moves for tag in self._missed_tags(moves, i))),
             "strength_counts": dict(Counter(tag for i in strong_moves for tag in self._strong_tags(moves, i)))
         }
+
+    def mistakes(self, pgn: str, user_color: str) -> list[dict[str, Any]]:
+        moves = self.review_controller.game_review(pgn)[AnalysisKey.MOVES]
+        color = Color(user_color.strip().lower()).value
+        phases = move_phases(moves)
+        missed = set(ClassificationGroup.MISSED.value)
+        return [
+            {
+                MistakeField.FEN_BEFORE: move[GameReviewMoveKey.FEN_BEFORE],
+                MistakeField.PLAYED: move[GameReviewMoveKey.SAN],
+                MistakeField.BEST_LINE: move[GameReviewMoveKey.TOP_MOVES],
+                MistakeField.KIND: self._classification(move),
+                MistakeField.TAGS: self._missed_tags(moves, i),
+                MistakeField.PHASE: phases[i],
+            }
+            for i, move in enumerate(moves)
+            if move[GameReviewMoveKey.COLOR] == color
+            and self._classification(move) in missed
+            and move[GameReviewMoveKey.TOP_MOVES]
+        ]
 
     def _missed_tags(self, moves: list[Move], index: int) -> list[str]:
         try:
