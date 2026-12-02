@@ -2,7 +2,8 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from controllers.enums import Color, ProgressPeriod
+from controllers.enums import ProgressPeriod
+from core.enums import Color
 
 
 class ProgressData(BaseModel):

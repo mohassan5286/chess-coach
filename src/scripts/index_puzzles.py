@@ -1,24 +1,20 @@
 import argparse
 import asyncio
-import time
+from collections.abc import AsyncIterator
 from pathlib import Path
 
+from core import ChessEmbedder, get_settings
 from pymongo import AsyncMongoClient
+from pymongo.asynchronous.collection import AsyncCollection
 from qdrant_client import AsyncQdrantClient
 
-from helpers import ChessEmbedder, get_settings
 from models import PuzzleVectorModel
 from models.enums import Database, PuzzleField
 from scripts.enums import EmbedFile, EmbedSetting
 
-CHECKPOINT = Path(EmbedFile.CHECKPOINT.value)
-PROJECTION = {
-    PuzzleField.ID.value: 1,
-    PuzzleField.FEN.value: 1,
-    PuzzleField.PHASE.value: 1,
-    PuzzleField.RATING.value: 1,
-    PuzzleField.TAGS.value: 1,
-}
+CHECKPOINT = Path(EmbedFile.CHECKPOINT)
+INDEXED_FIELDS = (PuzzleField.ID, PuzzleField.FEN, PuzzleField.PHASE, PuzzleField.RATING, PuzzleField.TAGS)
+PROJECTION = {field.value: 1 for field in INDEXED_FIELDS}
 
 
 def read_checkpoint() -> str | None:
@@ -31,38 +27,40 @@ def write_checkpoint(last_id: str) -> None:
     temp.replace(CHECKPOINT)
 
 
-def id_query(last_id: str | None) -> dict:
-    return {PuzzleField.ID.value: {"$gt": last_id}} if last_id else {}
+async def read_batches(collection: AsyncCollection, last_id: str | None) -> AsyncIterator[list[dict]]:
+    while True:
+        query = {PuzzleField.ID.value: {"$gt": last_id}} if last_id else {}
+        cursor = collection.find(query, PROJECTION).sort(PuzzleField.ID.value, 1).limit(EmbedSetting.BATCH_SIZE)
+        batch = await cursor.to_list(length=None)
+        if not batch:
+            return
+        yield batch
+        last_id = batch[-1][PuzzleField.ID.value]
 
 
-async def upload_chunk(puzzles: list[dict], vectors: list[list[float]], vector_model: PuzzleVectorModel) -> None:
+async def upload_chunk(vector_model: PuzzleVectorModel, puzzles: list[dict], vectors: list[list[float]]) -> None:
     for attempt in range(1, EmbedSetting.MAX_RETRIES + 1):
         try:
             await vector_model.create_many(puzzles, vectors)
             return
-        except Exception as error:
+        except Exception:
             if attempt == EmbedSetting.MAX_RETRIES:
                 raise
-            wait = EmbedSetting.RETRY_BASE_SECONDS * 2 ** (attempt - 1)
-            print(f"Upload failed ({error!r}); retry {attempt}/{EmbedSetting.MAX_RETRIES} in {wait}s", flush=True)
-            await asyncio.sleep(wait)
+            await asyncio.sleep(EmbedSetting.RETRY_BASE_SECONDS * 2 ** (attempt - 1))
 
 
-async def index_batch(puzzles: list[dict], embedder: ChessEmbedder, vector_model: PuzzleVectorModel) -> None:
-    fens = [p[PuzzleField.FEN.value] for p in puzzles]
+async def index_batch(embedder: ChessEmbedder, vector_model: PuzzleVectorModel, puzzles: list[dict]) -> None:
+    fens = [puzzle[PuzzleField.FEN.value] for puzzle in puzzles]
     vectors = await asyncio.to_thread(embedder.embed, fens)
-    if len(vectors) != len(puzzles):
-        raise ValueError("Puzzle/vector count mismatch")
     step = EmbedSetting.UPLOAD_CHUNK
     for start in range(0, len(puzzles), step):
-        await upload_chunk(puzzles[start:start + step], vectors[start:start + step], vector_model)
+        await upload_chunk(vector_model, puzzles[start : start + step], vectors[start : start + step])
 
 
 async def main(reset: bool) -> None:
     settings = get_settings()
     if reset:
         CHECKPOINT.unlink(missing_ok=True)
-    last_id = read_checkpoint()
 
     db_client = AsyncMongoClient(settings.DATABASE_URL, tz_aware=True)
     qdrant_client = AsyncQdrantClient(url=settings.QDRANT_URL, timeout=120)
@@ -71,31 +69,12 @@ async def main(reset: bool) -> None:
         vector_model = await PuzzleVectorModel.create_instance(qdrant_client)
         embedder = ChessEmbedder()
 
-        remaining = await collection.count_documents(id_query(last_id))
-        print(f"Resuming after: {last_id}" if last_id else "Starting from the beginning", flush=True)
-        print(f"Puzzles to index: {remaining}", flush=True)
-
-        done = 0
-        started = time.time()
-        while True:
-            cursor = (
-                collection.find(id_query(last_id), PROJECTION)
-                .sort(PuzzleField.ID.value, 1)
-                .limit(EmbedSetting.BATCH_SIZE)
-            )
-            batch = await cursor.to_list(length=None)
-            if not batch:
-                break
-
-            await index_batch(batch, embedder, vector_model)
-            last_id = batch[-1][PuzzleField.ID.value]
-            write_checkpoint(last_id)
-
-            done += len(batch)
-            rate = done / (time.time() - started)
-            print(f"{done}/{remaining} ({done / remaining * 100:.2f}%) | {rate:.0f} puzzles/s", flush=True)
-
-        print(f"\nIndexing complete: {done} puzzles", flush=True)
+        indexed = 0
+        async for batch in read_batches(collection, read_checkpoint()):
+            await index_batch(embedder, vector_model, batch)
+            write_checkpoint(batch[-1][PuzzleField.ID.value])
+            indexed += len(batch)
+        print(f"Indexed: {indexed:,}")
     finally:
         await qdrant_client.close()
         await db_client.close()

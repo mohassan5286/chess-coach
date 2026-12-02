@@ -2,8 +2,8 @@ import logging
 
 from fastapi import APIRouter, Request, status
 from fastapi.responses import JSONResponse
+from core import get_settings
 
-from helpers import get_settings
 from routes.enums import Response
 from routes.schemas import LoginRequest, SignupRequest
 
@@ -59,7 +59,6 @@ async def login(request: Request, login_request: LoginRequest) -> JSONResponse:
     response.set_cookie(
         key=settings.SESSION_COOKIE_NAME,
         value=session.id,
-        max_age=settings.COOKIE_MAX_AGE,
         httponly=True,
         secure=settings.COOKIE_SECURE,
         samesite="lax",

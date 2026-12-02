@@ -1,3 +1,8 @@
+import os
+
+os.environ["HF_HUB_OFFLINE"] = "1"
+os.environ["HF_HUB_VERBOSITY"] = "error"
+
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -5,20 +10,19 @@ from pymongo import AsyncMongoClient
 from qdrant_client import AsyncQdrantClient
 
 from agents.coach.graph import build_coach
-from agents.enums import AgentName
 from agents.llm import build_llm
+from chess_core import ChessEmbedder
 from controllers import (
-    AgentController,
+    CoachController,
     GameReportController,
     GameReviewController,
+    MistakeController,
+    PracticeController,
     ProfileController,
     ProgressController,
+    PuzzleController,
 )
-from controllers import MistakeController
-from controllers import PracticeController
-from controllers import PuzzleController
-from helpers import get_settings
-from helpers.chess_embedder import ChessEmbedder
+from core.config import get_settings
 from models import (
     GameReportModel,
     GameReviewModel,
@@ -27,11 +31,11 @@ from models import (
     SessionModel,
     UserModel,
 )
-from models.mistake_model import MistakeModel
-from models.puzzle_vector_model import PuzzleVectorModel
+from models.puzzle.mistake_model import MistakeModel
+from models.puzzle.puzzle_vector_model import PuzzleVectorModel
 from routes import (
-    agent_router,
     auth_router,
+    coach_router,
     game_review_router,
     practice_router,
     profile_router,
@@ -39,9 +43,6 @@ from routes import (
     puzzle_router,
 )
 
-import logging
-
-logging.basicConfig(level=logging.INFO)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -78,13 +79,9 @@ async def lifespan(app: FastAPI):
     app.state.practice_controller = PracticeController(
         app.state.puzzle_model,
         app.state.puzzle_attempt_model,
-        app.state.puzzle_controller,
+        app.state.game_report_model,
     )
-
-    llm = build_llm()
-    app.state.agent_controller = AgentController({
-        AgentName.COACH: build_coach(llm, app.state.game_report_model),
-    })
+    app.state.coach_controller = CoachController(build_coach(build_llm(), app.state.game_report_model))
 
     yield
 
@@ -98,6 +95,6 @@ app.include_router(auth_router)
 app.include_router(game_review_router)
 app.include_router(progress_router)
 app.include_router(profile_router)
-app.include_router(agent_router)
+app.include_router(coach_router)
 app.include_router(puzzle_router)
 app.include_router(practice_router)

@@ -22,13 +22,13 @@ class GameReviewMoveKey(StrEnum):
     CLASSIFICATION = "classification"
 
 
-class AnalysisKey(StrEnum):
+class ToolAnalysisKey(StrEnum):
     SUMMARY = "summary"
     MOVES = "moves"
     ACCURACY = "accuracy"
     ESTIMATED_RATING = "estimated_rating"
     PHASES = "phases"
-    CLASSIFICATION_COUNTS  = "counts"
+    CLASSIFICATION_COUNTS = "counts"
     OPENING = "opening"
     BEST_MOVE = "best_move"
     LINE = "line"
@@ -40,8 +40,4 @@ class AnalysisKey(StrEnum):
     WIN_BEFORE = "win_before"
     WIN_AFTER = "win_after"
     CLASSIFICATION = "classification"
-
-
-class GameReviewDefault(StrEnum):
-    UNKNOWN_OPENING = "Unknown Opening"
     

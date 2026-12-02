@@ -6,12 +6,6 @@ class ProgressGroupFormat(StrEnum):
     MONTH = "%Y-%m"
 
 
-class Phase(StrEnum):
-    OPENING = "opening"
-    MIDDLEGAME = "middlegame"
-    ENDGAME = "endgame"
-
-
 class ReportField(StrEnum):
     USER_ID = "$user_id"
     CREATED_AT = "$created_at"
@@ -34,26 +28,23 @@ class ReportField(StrEnum):
         return self.value.removeprefix("$")
 
 
-class ProgressMetric(StrEnum):
+class ReportMetric(StrEnum):
     GAMES = "games"
     ACCURACY = "accuracy"
-    PHASES_ACCURACY = "phases_accuracy"
     ESTIMATED_ELO = "estimated_elo"
+    PHASES_ACCURACY = "phases_accuracy"
     RESULTS = "results"
     ERROR_COUNTS = "error_counts"
     STRONG_COUNTS = "strong_counts"
-
-
-class AgentMetric(StrEnum):
-    GAMES = "games"
-    ACCURACY = "accuracy"
-    PHASES_ACCURACY = "phases_accuracy"
-    ESTIMATED_ELO = "estimated_elo"
-    RESULTS = "results"
-    ERROR_COUNTS = "error_counts"
-    STRONG_COUNTS = "strong_counts"
+    MISTAKES_BY_PHASE = "mistakes_by_phase"
     THEME_COUNTS = "theme_counts"
     STRENGTH_COUNTS = "strength_counts"
-    MISTAKES_BY_PHASE = "mistakes_by_phase"
     OPENINGS = "openings"
-    
+
+
+RECENT_METRICS = frozenset({
+    ReportMetric.ACCURACY,
+    ReportMetric.ESTIMATED_ELO,
+    ReportMetric.PHASES_ACCURACY,
+    ReportMetric.OPENINGS,
+})

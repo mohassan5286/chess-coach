@@ -1,8 +1,5 @@
-from .agent_controller import AgentController
-from .game_review_controller import GameReviewController
-from .game_report_controller import GameReportController
-from .profile_controller import ProfileController
-from .progress_controller import ProgressController
-from .mistake_controller import MistakeController
-from .puzzle_controller import PuzzleController
-from .practice_controller import PracticeController
+from controllers.agent import CoachController
+from controllers.game_review import GameReportController, GameReviewController
+from controllers.profile import ProfileController
+from controllers.progress import ProgressController
+from controllers.puzzle import MistakeController, PracticeController, PuzzleController

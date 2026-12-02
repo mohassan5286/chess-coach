@@ -1,1 +1,1 @@
-from .lichess import LichessColumn, ImportLimit, EmbedSetting, EmbedFile
+from .lichess import EmbedFile, EmbedSetting, ImportLimit, LichessColumn

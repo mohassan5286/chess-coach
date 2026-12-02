@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from bson import ObjectId
 from pydantic import BaseModel, ConfigDict, Field
 
-from models.enums.puzzle import AttemptField, PuzzleSource
+from models.enums import AttemptField, PuzzleSource
 
 
 class PuzzleAttemptDocument(BaseModel):
@@ -20,5 +20,11 @@ class PuzzleAttemptDocument(BaseModel):
     @classmethod
     def get_indexes(cls) -> list[dict]:
         key = [(AttemptField.USER_ID.value, 1), (AttemptField.PUZZLE_ID.value, 1)]
-        return [{"key": key, "name": "user_puzzle_unique", "unique": True}]
+        return [
+            {
+                "key": key, 
+                "name": "user_puzzle_unique", 
+                "unique": True,
+                }
+            ]
     

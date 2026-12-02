@@ -2,8 +2,8 @@ import logging
 
 from fastapi import APIRouter, Request, status
 from fastapi.responses import JSONResponse
+from core import get_current_user_id
 
-from helpers import get_current_user_id
 from routes.enums import Response
 from schemas import ProfileData
 

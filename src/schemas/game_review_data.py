@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from pydantic import BaseModel
 
 
@@ -30,4 +32,9 @@ class Move(BaseModel):
 class GameReviewData(BaseModel):
     summary: Summary
     moves: list[Move]
+
+
+class GameHistoryItem(BaseModel):
+    created_at: datetime
+    review: GameReviewData
     

@@ -1,40 +1,18 @@
-from enum import Enum, StrEnum
+from enum import StrEnum
 
 
-class Color(StrEnum):
-    WHITE = "white"
-    BLACK = "black"
-
-
-class MoveClassification(StrEnum):
-    BRILLIANT = "brilliant"
-    GREAT = "great"
-    MISTAKE = "mistake"
-    MISS = "miss"
-    BLUNDER = "blunder"
-
-
-class ClassificationGroup(Enum):
-    STRONG = (
-        MoveClassification.BRILLIANT,
-        MoveClassification.GREAT,
-    )
-    MISSED = (
-        MoveClassification.MISS,
-        MoveClassification.MISTAKE,
-        MoveClassification.BLUNDER,
-    )
-
-
-class GameResult(StrEnum):
-    WON = "won"
-    LOST = "lost"
-    DREW = "drew"
-    UNKNOWN = "unknown"
-
-
-class PGNResult(StrEnum):
-    WHITE_WINS = "1-0"
-    BLACK_WINS = "0-1"
-    DRAW = "1/2-1/2"
+class GameReportKey(StrEnum):
+    COLOR = "color"
+    RESULT = "result"
+    OPENING = "opening"
+    ACCURACY = "accuracy"
+    ESTIMATED_ELO = "estimated_elo"
+    PHASES_ACCURACY = "phases_accuracy"
+    TOTAL_MOVES = "total_moves"
+    TOTAL_PHASE_MOVES = "total_phase_moves"
+    MISSED_MOVE_COUNTS = "missed_move_counts"
+    STRONG_MOVE_COUNTS = "strong_move_counts"
+    MISTAKES_BY_PHASE = "mistakes_by_phase"
+    THEME_COUNTS = "theme_counts"
+    STRENGTH_COUNTS = "strength_counts"
     

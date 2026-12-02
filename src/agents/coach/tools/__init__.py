@@ -1,1 +1,1 @@
-from agents.coach.tools.registry import build_tools
+from .registry import build_tools

@@ -3,7 +3,8 @@ from datetime import UTC, datetime
 from bson.objectid import ObjectId
 from pydantic import BaseModel, ConfigDict, Field
 
-from models.enums import MistakeField, MistakeKind, Phase
+from core.enums import Phase
+from models.enums import MistakeField, MistakeKind
 
 
 class MistakeDocument(BaseModel):

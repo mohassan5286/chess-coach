@@ -1,9 +1,19 @@
-from .base_model import BaseModel
-from .game_report_model import GameReportModel
-from .game_review_model import GameReviewModel
-from .mistake_model import MistakeModel
-from .puzzle_attempt_model import PuzzleAttemptModel
-from .puzzle_model import PuzzleModel
-from .puzzle_vector_model import PuzzleVectorModel
-from .session_model import SessionModel
-from .user_model import UserModel
+from importlib import import_module
+
+_EXPORTS = {
+    "BaseModel": "models.base_model",
+    "UserModel": "models.auth",
+    "SessionModel": "models.auth",
+    "GameReportModel": "models.game_review",
+    "GameReviewModel": "models.game_review",
+    "MistakeModel": "models.puzzle",
+    "PuzzleAttemptModel": "models.puzzle",
+    "PuzzleModel": "models.puzzle",
+    "PuzzleVectorModel": "models.puzzle",
+}
+
+
+def __getattr__(name: str):
+    if name in _EXPORTS:
+        return getattr(import_module(_EXPORTS[name]), name)
+    raise AttributeError(f"module 'models' has no attribute {name!r}")

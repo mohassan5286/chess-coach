@@ -2,10 +2,10 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from controllers.enums import Color, ProgressPeriod
-from models.enums import ProgressMetric
-
-MIN_YEAR, MAX_YEAR = 2000, 2100
+from controllers.enums import ProgressLimit, ProgressPeriod
+from core.enums import Color
+from models.enums import ReportMetric
+from routes.schemas.enums import USER_METRICS
 
 
 class ProgressRequest(BaseModel):
@@ -23,12 +23,19 @@ class ProgressRequest(BaseModel):
         },
     )
 
-    metric: ProgressMetric
+    metric: ReportMetric
     period: ProgressPeriod = ProgressPeriod.MONTH
-    year: int | None = Field(default=None, ge=MIN_YEAR, le=MAX_YEAR)
+    year: int | None = Field(default=None, ge=ProgressLimit.MIN_YEAR, le=ProgressLimit.MAX_YEAR)
     month: int | None = Field(default=None, ge=1, le=12)
     color: Color | None = None
     tz: str = "UTC"
+
+    @field_validator("metric")
+    @classmethod
+    def validate_metric(cls, value: ReportMetric) -> ReportMetric:
+        if value not in USER_METRICS:
+            raise ValueError("Metric not available")
+        return value
 
     @field_validator("tz")
     @classmethod

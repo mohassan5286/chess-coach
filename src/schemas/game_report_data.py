@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 
-from controllers.enums import Color, GameResult
+from core.enums import Color, GameResult
 
 Counts = dict[str, int]
 

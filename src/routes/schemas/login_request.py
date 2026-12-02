@@ -1,4 +1,3 @@
-# schemas/auth_schema.py
 from typing import Annotated
 
 from pydantic import BaseModel, Field, StringConstraints
