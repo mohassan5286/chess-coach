@@ -89,7 +89,6 @@ async def game_review(request: Request, game_review_request: GameReviewRequest) 
         return json_response(
             status.HTTP_500_INTERNAL_SERVER_ERROR,
             Response.GAME_REVIEW_FAILED,
-            message="Failed to retrieve game history",
         )
 
 
@@ -120,6 +119,5 @@ async def game_review_history(request: Request) -> JSONResponse:
         return json_response(
             status.HTTP_500_INTERNAL_SERVER_ERROR,
             Response.GAME_HISTORY_FAILED,
-            message="Failed to retrieve game history",
         )
     
