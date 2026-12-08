@@ -35,13 +35,12 @@ def review_response(code: Response, review: GameReviewData) -> JSONResponse:
 
 async def generate(state, game_review_request: GameReviewRequest) -> tuple[GameReviewData, GameReportData]:
     pgn = game_review_request.pgn
+    user_color = game_review_request.user_color
     review = GameReviewData.model_validate(
-        await run_in_threadpool(state.game_review_controller.game_review, pgn)
+        await run_in_threadpool(state.game_review_controller.game_review, pgn, user_color)
     )
     report = GameReportData.model_validate(
-        await run_in_threadpool(
-            state.game_report_controller.generate_report, pgn, game_review_request.user_color
-        )
+        await run_in_threadpool(state.game_report_controller.generate_report, pgn, user_color)
     )
     return review, report
 
@@ -90,7 +89,7 @@ async def game_review(request: Request, game_review_request: GameReviewRequest) 
         return json_response(
             status.HTTP_500_INTERNAL_SERVER_ERROR,
             Response.GAME_REVIEW_FAILED,
-            message="Failed to generate game review",
+            message="Failed to retrieve game history",
         )
 
 

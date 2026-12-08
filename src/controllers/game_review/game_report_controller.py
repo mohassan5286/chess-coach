@@ -1,5 +1,4 @@
 import logging
-import re
 from collections import Counter
 from typing import Any
 
@@ -12,12 +11,7 @@ from controllers.enums import (
     GameReviewSummaryKey,
     ToolAnalysisKey,
 )
-from core.enums import (
-    ClassificationGroup,
-    Color,
-    GameResult,
-    PGNResult,
-)
+from core.enums import ClassificationGroup
 from models.enums import MistakeField
 
 from .game_review_controller import GameReviewController
@@ -32,17 +26,17 @@ class GameReportController:
         self.review_controller = review_controller
 
     def generate_report(self, pgn: str, user_color: str) -> dict[str, Any]:
-        review = self.review_controller.game_review(pgn)
-        color = Color(user_color.strip().lower()).value
+        review = self.review_controller.game_review(pgn, user_color)
         moves = review[ToolAnalysisKey.MOVES]
         if not moves:
             raise ValueError("Game review contains no moves")
 
         stats = review[ToolAnalysisKey.SUMMARY]
+        color = stats[GameReviewSummaryKey.COLOR]
         phases = move_phases(moves)
         missed = set(ClassificationGroup.MISSED.value)
         strong = set(ClassificationGroup.STRONG.value)
-        
+
         mine = [i for i, m in enumerate(moves) if m[GameReviewMoveKey.COLOR] == color]
         classification = {i: self._classification(moves[i]) for i in mine}
         class_counts = Counter(classification.values())
@@ -52,7 +46,7 @@ class GameReportController:
         return {
             "color": color,
             "opening": stats[GameReviewSummaryKey.OPENING]["name"],
-            "result": self._result(pgn, moves[-1], color),
+            "result": stats[GameReviewSummaryKey.RESULT],
             "accuracy": stats[GameReviewSummaryKey.GAME_ACCURACY][color],
             "estimated_elo": stats[GameReviewSummaryKey.ESTIMATED_ELO][color],
             "phases_accuracy": {
@@ -66,12 +60,13 @@ class GameReportController:
             "strong_move_counts": {c.value: class_counts[c] for c in sorted(strong)},
             "mistakes_by_phase": dict(Counter(phases[i] for i in missed_moves)),
             "theme_counts": dict(Counter(tag for i in missed_moves for tag in self._missed_tags(moves, i))),
-            "strength_counts": dict(Counter(tag for i in strong_moves for tag in self._strong_tags(moves, i)))
+            "strength_counts": dict(Counter(tag for i in strong_moves for tag in self._strong_tags(moves, i))),
         }
 
     def mistakes(self, pgn: str, user_color: str) -> list[dict[str, Any]]:
-        moves = self.review_controller.game_review(pgn)[ToolAnalysisKey.MOVES]
-        color = Color(user_color.strip().lower()).value
+        review = self.review_controller.game_review(pgn, user_color)
+        moves = review[ToolAnalysisKey.MOVES]
+        color = review[ToolAnalysisKey.SUMMARY][GameReviewSummaryKey.COLOR]
         phases = move_phases(moves)
         missed = set(ClassificationGroup.MISSED.value)
         return [
@@ -134,22 +129,4 @@ class GameReportController:
     def _classification(move: Move) -> str:
         value = move[GameReviewMoveKey.CLASSIFICATION]
         return str(getattr(value, "value", value))
-
-    @staticmethod
-    def _result(pgn: str, last_move: Move, color: str) -> str:
-        tag = re.search(r'\[Result\s+"([^"]+)"', pgn)
-        result = tag.group(1) if tag else None
-        if result == PGNResult.DRAW.value:
-            return GameResult.DREW.value
-
-        winner = {
-            PGNResult.WHITE_WINS.value: Color.WHITE.value,
-            PGNResult.BLACK_WINS.value: Color.BLACK.value,
-        }.get(result)
-        if winner is None and last_move[GameReviewMoveKey.SAN].endswith("#"):
-            winner = last_move[GameReviewMoveKey.COLOR]
-
-        if winner is None:
-            return GameResult.UNKNOWN.value
-        return (GameResult.WON if winner == color else GameResult.LOST).value
     

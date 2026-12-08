@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from core.enums import Color, GameResult
 from pydantic import BaseModel
 
 
@@ -14,6 +15,8 @@ class Summary(BaseModel):
     phases: dict[str, dict[str, dict[str, float | str] | None]]
     move_classification_counts: dict[str, dict[str, int]]
     opening: Opening
+    result: GameResult = "unknown"
+    color: Color | None = None
 
 
 class Move(BaseModel):

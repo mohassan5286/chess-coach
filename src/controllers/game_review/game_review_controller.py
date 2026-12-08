@@ -1,3 +1,4 @@
+import re
 from typing import Any
 
 import config
@@ -9,7 +10,7 @@ from controllers.enums import (
     ToolAnalysisKey,
 )
 from core import get_settings
-from core.enums import Default
+from core.enums import Color, Default, GameResult, PGNResult
 
 
 class GameReviewController:
@@ -17,7 +18,7 @@ class GameReviewController:
         self._reviews: dict[str, dict[str, Any]] = {}
         config.STOCKFISH_PATH = get_settings().STOCKFISH_PATH
 
-    def game_review(self, pgn: str) -> dict[str, Any]:
+    def game_review(self, pgn: str, user_color: str | None = None) -> dict[str, Any]:
         if pgn not in self._reviews:
             try:
                 analysis = analyze_pgn(pgn)
@@ -32,7 +33,39 @@ class GameReviewController:
                 ToolAnalysisKey.MOVES: self._format_moves(analysis),
             }
 
-        return self._reviews[pgn]
+        review = self._reviews[pgn]
+        moves = review[ToolAnalysisKey.MOVES]
+        color = self._color(user_color)
+        return {
+            **review,
+            ToolAnalysisKey.SUMMARY: {
+                **review[ToolAnalysisKey.SUMMARY],
+                GameReviewSummaryKey.COLOR: color,
+                GameReviewSummaryKey.RESULT: self.result(pgn, moves[-1] if moves else None, color),
+            },
+        }
+
+    @staticmethod
+    def _color(user_color: str | None) -> str | None:
+        return Color(user_color.strip().lower()).value if user_color else None
+
+    @staticmethod
+    def result(pgn: str, last_move: dict[str, Any] | None, color: str | None) -> str:
+        tag = re.search(r'\[Result\s+"([^"]+)"', pgn)
+        outcome = tag.group(1) if tag else None
+        if outcome == PGNResult.DRAW.value:
+            return GameResult.DREW.value
+
+        winner = {
+            PGNResult.WHITE_WINS.value: Color.WHITE.value,
+            PGNResult.BLACK_WINS.value: Color.BLACK.value,
+        }.get(outcome)
+        if winner is None and last_move and last_move[GameReviewMoveKey.SAN].endswith("#"):
+            winner = last_move[GameReviewMoveKey.COLOR]
+
+        if winner is None or color is None:
+            return GameResult.UNKNOWN.value
+        return (GameResult.WON if winner == color else GameResult.LOST).value
 
     @staticmethod
     def _format_summary(analysis: dict[str, Any]) -> dict[str, Any]:

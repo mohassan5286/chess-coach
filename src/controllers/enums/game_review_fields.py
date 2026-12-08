@@ -7,6 +7,8 @@ class GameReviewSummaryKey(StrEnum):
     PHASES = "phases"
     MOVE_CLASSIFICATION_COUNTS = "move_classification_counts"
     OPENING = "opening"
+    RESULT = "result"
+    COLOR = "color"
 
 
 class GameReviewMoveKey(StrEnum):
@@ -40,4 +42,5 @@ class ToolAnalysisKey(StrEnum):
     WIN_BEFORE = "win_before"
     WIN_AFTER = "win_after"
     CLASSIFICATION = "classification"
+    RESULT = "result"
     
