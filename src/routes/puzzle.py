@@ -12,8 +12,8 @@ logger = logging.getLogger(__name__)
 puzzle_router = APIRouter(prefix="/puzzle", tags=["puzzle"])
 
 
-def _respond(status_code: int, result: Response, **content) -> JSONResponse:
-    return JSONResponse(status_code=status_code, content={"status": result.value, **content})
+def _respond(status_code: int, outcome: Response, **content) -> JSONResponse:
+    return JSONResponse(status_code=status_code, content={"status": outcome.value, **content})
 
 
 @puzzle_router.post("/next")

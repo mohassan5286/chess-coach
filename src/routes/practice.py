@@ -12,8 +12,8 @@ logger = logging.getLogger(__name__)
 practice_router = APIRouter(prefix="/practice", tags=["practice"])
 
 
-def _respond(status_code: int, result: Response, **content) -> JSONResponse:
-    return JSONResponse(status_code=status_code, content={"status": result.value, **content})
+def _respond(status_code: int, outcome: Response, **content) -> JSONResponse:
+    return JSONResponse(status_code=status_code, content={"status": outcome.value, **content})
 
 
 @practice_router.post("/next")
