@@ -1,14 +1,16 @@
+
+import argparse
 import csv
 import io
 import json
 import random
-import sys
 from collections import Counter
 from collections.abc import Iterable, Iterator
+from pathlib import Path
 
 import chess
 import zstandard
-from pymongo import MongoClient
+from pymongo import MongoClient, ReplaceOne
 from pymongo.collection import Collection
 
 from core import get_settings
@@ -16,6 +18,18 @@ from models.enums import Database, Phase, PuzzleField
 from scripts.enums import ImportLimit, LichessColumn
 
 PHASES = {p.value for p in Phase}
+CHECKPOINT = Path("data/puzzle_import_checkpoint.txt")
+
+
+def read_checkpoint() -> str | None:
+    return (CHECKPOINT.read_text().strip() or None) if CHECKPOINT.exists() else None
+
+
+def write_checkpoint(last_id: str) -> None:
+    CHECKPOINT.parent.mkdir(parents=True, exist_ok=True)
+    temp = CHECKPOINT.with_suffix(".tmp")
+    temp.write_text(last_id)
+    temp.replace(CHECKPOINT)
 
 
 def read_rows(path: str) -> Iterator[dict]:
@@ -127,12 +141,42 @@ def build_documents(rows: Iterable[dict]) -> list[dict]:
     return list(documents.values())
 
 
-def insert_documents(collection: Collection, documents: list[dict]) -> None:
+def insert_documents(collection: Collection, documents: list[dict], last_id: str | None) -> int:
+    if last_id:
+        checkpoint_index = next(
+            (i for i, document in enumerate(documents)
+             if document[PuzzleField.ID.value] == last_id),
+            None,
+        )
+        if checkpoint_index is None:
+            raise ValueError(f"Checkpoint puzzle ID not found: {last_id}")
+        documents = documents[checkpoint_index + 1:]
+
+    inserted = 0
+
     for start in range(0, len(documents), ImportLimit.BATCH_SIZE):
-        collection.insert_many(documents[start : start + ImportLimit.BATCH_SIZE], ordered=False)
+        batch = documents[start:start + ImportLimit.BATCH_SIZE]
+
+        operations = [
+            ReplaceOne(
+                {PuzzleField.ID.value: document[PuzzleField.ID.value]},
+                document,
+                upsert=True,
+            )
+            for document in batch
+        ]
+
+        collection.bulk_write(operations, ordered=False)
+        write_checkpoint(batch[-1][PuzzleField.ID.value])
+        inserted += len(batch)
+
+    return inserted
 
 
-def main(path: str) -> None:
+def main(path: str, reset: bool) -> None:
+    if reset:
+        CHECKPOINT.unlink(missing_ok=True)
+
     rating_counts = Counter(rating_bin for _, rating_bin in eligible_rows(path))
     total_eligible = sum(rating_counts.values())
     if total_eligible == 0:
@@ -146,13 +190,17 @@ def main(path: str) -> None:
     client = MongoClient(settings.DATABASE_URL, tz_aware=True)
     try:
         collection = client[settings.DATABASE_NAME][Database.COLLECTION_PUZZLES.value]
-        collection.delete_many({})
-        insert_documents(collection, documents)
+        inserted = insert_documents(collection, documents, read_checkpoint())
     finally:
         client.close()
 
-    print(f"Inserted: {len(documents):,}")
+    print(f"Inserted: {inserted:,}")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    parser = argparse.ArgumentParser()
+    parser.add_argument("path")
+    parser.add_argument("--reset", action="store_true", help="ignore the checkpoint and start over")
+    args = parser.parse_args()
+
+    main(args.path, args.reset)
