@@ -1,6 +1,6 @@
 import logging
 
-from fastapi import APIRouter, Request, status
+from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import JSONResponse
 
 from core.dependency import get_current_user_id
@@ -14,7 +14,7 @@ progress_router = APIRouter(prefix="/progress", tags=["progress"])
 
 
 @progress_router.get("")
-async def get_progress(request: Request, progress_request: ProgressRequest) -> JSONResponse:
+async def get_progress(request: Request, progress_request: ProgressRequest = Depends()) -> JSONResponse:
     user_id = await get_current_user_id(request)
 
     try:
