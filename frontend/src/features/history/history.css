@@ -1,0 +1,120 @@
+@layer pages {
+  .ledger {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-5);
+  }
+  .ledger li {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 190px;
+  }
+  .game {
+    --result: var(--unknown);
+    position: relative;
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    align-items: center;
+    gap: var(--s-4) var(--s-5);
+    min-height: 180px;
+    padding: var(--s-5) var(--s-6);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--r-panel);
+    text-decoration: none;
+    overflow: hidden;
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s;
+  }
+  .game::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 5px;
+    background: var(--result);
+  }
+  .game[data-result="won"] {
+    --result: var(--win);
+  }
+  .game[data-result="lost"] {
+    --result: var(--loss);
+  }
+  .game[data-result="drew"] {
+    --result: var(--draw);
+  }
+  .game[data-result="unknown"] {
+    --result: var(--unknown);
+  }
+  .game:hover {
+    border-color: var(--result);
+    box-shadow: var(--shadow-2);
+  }
+  .game-board {
+    width: 96px;
+    box-shadow: var(--shadow-1);
+    border-radius: var(--r-board);
+    overflow: hidden;
+  }
+  .game-main {
+    display: grid;
+    align-content: center;
+    gap: var(--s-2);
+    min-width: 0;
+  }
+  .game-main h2 {
+    font-size: var(--t-xl);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .game-main small {
+    font-size: var(--t-sm);
+  }
+  .game-stats {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-4) var(--s-7);
+    margin: 0;
+    padding-top: var(--s-4);
+    border-top: 1px solid var(--line);
+  }
+  .game-stats > div {
+    min-width: 90px;
+  }
+  .game-stats dt {
+    color: var(--muted);
+    font-size: var(--t-sm);
+  }
+  .game-stats dd {
+    margin: 3px 0 0;
+    font-weight: 700;
+    font-size: var(--t-lg);
+  }
+  @media (max-width: 640px) {
+    .game {
+      grid-template-columns: 72px minmax(0, 1fr);
+      min-height: 160px;
+      padding: var(--s-4) var(--s-4) var(--s-4) var(--s-5);
+      gap: var(--s-3);
+    }
+    .game-board {
+      width: 72px;
+    }
+    .game-main h2 {
+      font-size: var(--t-lg);
+    }
+    .game-stats {
+      gap: var(--s-3) var(--s-5);
+    }
+    .game-stats > div {
+      min-width: 65px;
+    }
+  }
+  .history-note {
+    margin-bottom: var(--s-4);
+  }
+}

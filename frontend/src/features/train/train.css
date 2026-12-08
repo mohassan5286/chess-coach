@@ -1,0 +1,139 @@
+@layer pages {
+  .setup {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--s-5);
+  }
+  .setup .field {
+    min-width: 0;
+  }
+  .train {
+    display: grid;
+    grid-template-columns: minmax(280px, 560px) minmax(0, 1fr);
+    gap: var(--s-6);
+    align-items: start;
+  }
+  .train.ready {
+    align-items: center;
+  }
+  .start-card {
+    padding: var(--s-6);
+  }
+  .start-card h2 {
+    font-size: var(--t-xl);
+  }
+  .start-card .field {
+    min-width: 0;
+  }
+  .train.ready .board-frame {
+    opacity: 0.85;
+  }
+  .pips {
+    display: flex;
+    gap: 6px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .pips li {
+    flex: 1;
+    max-width: 56px;
+    height: 8px;
+    border-radius: var(--r-pill);
+    background: var(--sunk);
+  }
+  .pips li[data-state="done"] {
+    background: var(--win);
+  }
+  .pips li[data-state="now"] {
+    background: var(--accent);
+  }
+  .pips li[data-state="failed"] {
+    background: var(--loss);
+  }
+  @media (max-width: 860px) {
+    .train {
+      grid-template-columns: 1fr;
+      gap: var(--s-5);
+    }
+  }
+  .verdict {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    font-weight: 700;
+  }
+  .verdict.good svg {
+    color: var(--win);
+  }
+  .verdict.bad svg {
+    color: var(--loss);
+  }
+  .solution {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--s-2);
+  }
+  .solution li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+  }
+  .solution li > .muted {
+    min-width: 1.4em;
+  }
+  .chip.move {
+    gap: 4px;
+    text-transform: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .chip.move.good {
+    color: var(--win);
+    border-color: currentColor;
+  }
+  .chip.move.bad {
+    color: var(--loss);
+    border-color: currentColor;
+  }
+  .chip.move.best {
+    color: var(--text);
+    border-color: var(--win);
+  }
+  .chip.move.todo {
+    opacity: 0.7;
+  }
+  .chip.move.reply {
+    border-style: dashed;
+  }
+  .replay {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+  }
+  .replay-pos {
+    margin-left: var(--s-2);
+    font-size: var(--t-sm);
+    font-variant-numeric: tabular-nums;
+  }
+  .promo {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+  }
+  .piece {
+    font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", "Apple Symbols", "DejaVu Sans", serif;
+    font-size: 1.4rem;
+    line-height: 1;
+  }
+  .trainer-spaced {
+    margin-top: var(--s-5);
+  }
+  .train-progress {
+    margin-top: var(--s-1);
+  }
+}

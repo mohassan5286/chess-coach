@@ -160,6 +160,17 @@ flower_config.py
 # vscode
 .vscode/
 
+# frontend
+frontend/node_modules
+frontend/dist
+frontend/.vite
+*.tsbuildinfo
+npm-debug.log*
+frontend/.env
+frontend/.env.local
+*.zip
+*.rar
+
 # PyCharm
 #  JetBrains specific template is maintained in a separate JetBrains.gitignore that can
 #  be found at https://github.com/github/gitignore/blob/main/Global/JetBrains.gitignore

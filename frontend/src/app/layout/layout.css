@@ -1,0 +1,192 @@
+@layer components {
+  .shell {
+    display: grid;
+    grid-template-columns: var(--rail-w) minmax(0, 1fr);
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+  .rail {
+    position: sticky;
+    z-index: 30;
+    top: 0;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s-2);
+    padding: var(--s-5) var(--s-2);
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+  }
+  .rail-brand {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    margin-bottom: var(--s-4);
+  }
+  .rail-brand .wordmark {
+    display: none;
+  }
+  .rail nav {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+    width: 100%;
+  }
+  .navlink {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 10px 4px;
+    border-radius: var(--r-ctl);
+    color: var(--muted);
+    text-decoration: none;
+    font-size: var(--t-xs);
+    font-weight: 600;
+    transition:
+      background 0.15s,
+      color 0.15s;
+  }
+  .navlink:hover {
+    background: var(--sunk);
+    color: var(--text);
+  }
+  .navlink.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .navlink.active::before {
+    content: "";
+    position: absolute;
+    left: -8px;
+    top: 10px;
+    bottom: 10px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--accent);
+  }
+  .rail .grow {
+    flex: 1;
+  }
+  .topbar,
+  .bottomnav {
+    display: none;
+  }
+  .content {
+    padding: var(--s-6) clamp(16px, 4vw, 48px) var(--s-7);
+    width: 100%;
+    max-width: var(--content-max);
+    margin-inline: auto;
+  }
+  @media (max-width: 860px) {
+    .shell {
+      grid-template-columns: 1fr;
+    }
+    .rail {
+      display: none;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: var(--s-3);
+      height: var(--topbar-h);
+      padding: 0 var(--s-4);
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar .wordmark {
+      flex: 1;
+    }
+    .bottomnav {
+      position: fixed;
+      z-index: 20;
+      inset: auto 0 0 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      background: var(--panel);
+      border-top: 1px solid var(--line);
+    }
+    .bottomnav .navlink.active::before {
+      left: 30%;
+      right: 30%;
+      top: -7px;
+      bottom: auto;
+      width: auto;
+      height: 3px;
+      border-radius: 0 0 3px 3px;
+    }
+    html {
+      scroll-padding-top: calc(var(--topbar-h) + var(--s-4));
+      scroll-padding-bottom: calc(var(--bottomnav-h) + var(--s-5));
+    }
+    .content {
+      padding-top: var(--s-5);
+      padding-bottom: calc(var(--bottomnav-h) + var(--s-6));
+    }
+  }
+  @media (min-width: 1200px) {
+    .shell {
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+    }
+    .rail {
+      align-items: stretch;
+      padding: var(--s-5) var(--s-4);
+    }
+    .rail-brand {
+      padding: 0 var(--s-2);
+    }
+    .rail-brand .wordmark {
+      display: inline-flex;
+    }
+    .navlink {
+      flex-direction: row;
+      justify-content: flex-start;
+      gap: var(--s-3);
+      padding: 11px var(--s-3);
+      font-size: var(--t-sm);
+    }
+    .navlink.active::before {
+      left: calc(-1 * var(--s-4));
+    }
+    .rail .account-btn {
+      display: flex;
+      align-items: center;
+      gap: var(--s-3);
+      width: 100%;
+      padding: var(--s-2);
+      border-radius: var(--r-ctl);
+      text-align: left;
+    }
+    .rail .account-name {
+      display: grid;
+      min-width: 0;
+      line-height: 1.3;
+    }
+    .rail .account-name b {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .rail .account-name small {
+      color: var(--muted);
+    }
+  }
+  @media print {
+    .rail,
+    .topbar,
+    .bottomnav {
+      display: none;
+    }
+  }
+  .boot {
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+  }
+}

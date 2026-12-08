@@ -1,0 +1,90 @@
+@layer pages {
+  .report-grid {
+    display: grid;
+    gap: var(--s-5);
+  }
+  @media (min-width: 1100px) {
+    .report-grid {
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    }
+  }
+  .versus {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: var(--s-4);
+  }
+  .player .figures {
+    margin-top: var(--s-4);
+  }
+  .player .figures dd {
+    font-size: var(--t-2xl);
+  }
+  .butterfly {
+    list-style: none;
+    margin: var(--s-4) 0 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+  .butterfly li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(112px, 150px) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--s-3);
+  }
+  .butterfly .head {
+    color: var(--muted);
+    font-size: var(--t-sm);
+  }
+  .butterfly .head span:last-child {
+    text-align: left;
+  }
+  .butterfly .head span:first-child {
+    text-align: right;
+  }
+  .butterfly .side {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+  }
+  .butterfly .side.left {
+    justify-content: flex-end;
+  }
+  .butterfly .side i {
+    display: block;
+    height: 12px;
+    min-width: 2px;
+    max-width: 100%;
+    border-radius: 3px;
+    background: var(--c);
+  }
+  .butterfly .side b {
+    min-width: 1.5ch;
+  }
+  .butterfly .side.left b {
+    text-align: right;
+  }
+  .butterfly .kind {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: var(--t-sm);
+  }
+  .phases {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: var(--s-5);
+    margin-top: var(--s-4);
+  }
+  .phase-row {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    margin-top: var(--s-2);
+  }
+  .phase-row b {
+    min-width: 5ch;
+    text-align: right;
+  }
+}
