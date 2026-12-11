@@ -118,7 +118,7 @@ services:
         - -c
         - |
           import urllib.request
-          urllib.request.urlopen('http://localhost:8000/health', timeout=3)
+          urllib.request.urlopen('http://localhost:8000/docs', timeout=3)
           urllib.request.urlopen('http://localhost:5173/', timeout=3)
       interval: 10s
       timeout: 8s
