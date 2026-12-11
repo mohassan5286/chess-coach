@@ -1,4 +1,3 @@
-
 import argparse
 import csv
 import io
@@ -14,7 +13,8 @@ from pymongo import MongoClient, ReplaceOne
 from pymongo.collection import Collection
 
 from core import get_settings
-from models.enums import Database, Phase, PuzzleField
+from core.enums import Phase
+from models.enums import Database, PuzzleField
 from scripts.enums import ImportLimit, LichessColumn
 
 PHASES = {p.value for p in Phase}
@@ -169,6 +169,7 @@ def insert_documents(collection: Collection, documents: list[dict], last_id: str
         collection.bulk_write(operations, ordered=False)
         write_checkpoint(batch[-1][PuzzleField.ID.value])
         inserted += len(batch)
+        print(f"Inserted: {inserted:,}")
 
     return inserted
 
@@ -194,7 +195,7 @@ def main(path: str, reset: bool) -> None:
     finally:
         client.close()
 
-    print(f"Inserted: {inserted:,}")
+    print(f"Done. Inserted: {inserted:,}")
 
 
 if __name__ == "__main__":
@@ -204,3 +205,4 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     main(args.path, args.reset)
+    

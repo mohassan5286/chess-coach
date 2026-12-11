@@ -3,11 +3,13 @@ import asyncio
 from collections.abc import AsyncIterator
 from pathlib import Path
 
-from core import ChessEmbedder, get_settings
+from core import get_settings
+from chess_core import ChessEmbedder
 from pymongo import AsyncMongoClient
 from pymongo.asynchronous.collection import AsyncCollection
 from qdrant_client import AsyncQdrantClient
 
+import controllers  # noqa: F401  (forces the safe import order, must stay before models)
 from models import PuzzleVectorModel
 from models.enums import Database, PuzzleField
 from scripts.enums import EmbedFile, EmbedSetting
@@ -74,6 +76,7 @@ async def main(reset: bool) -> None:
             await index_batch(embedder, vector_model, batch)
             write_checkpoint(batch[-1][PuzzleField.ID.value])
             indexed += len(batch)
+            print(f"Indexed so far: {indexed:,}", flush=True)
         print(f"Indexed: {indexed:,}")
     finally:
         await qdrant_client.close()
