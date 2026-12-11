@@ -170,10 +170,14 @@ frontend/.env
 frontend/.env.local
 *.zip
 *.rar
+!frontend/src/lib
 
 # data
 data/*
-!data/.gitkeep
+data/raw/*
+data/seed/*
+!data/raw
+!data/seed
 
 # PyCharm
 #  JetBrains specific template is maintained in a separate JetBrains.gitignore that can
