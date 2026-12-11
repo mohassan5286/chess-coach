@@ -3,38 +3,128 @@ name: chess-coach
 services:
   mongodb:
     image: mongo:7-jammy
-
     container_name: mongodb
-
     ports:
-      - "27017:27017"
-
+      - "127.0.0.1:27017:27017"
     volumes:
       - mongodata:/data/db
-
     env_file:
-      - .\env\.env.mongodb
-
+      - ./env/.env.mongodb
     networks:
       - backend
-
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     restart: always
 
   qdrant:
     image: qdrant/qdrant:v1.20.0
-
     container_name: qdrant
-
     ports:
-      - "6333:6333"
-
+      - "127.0.0.1:6333:6333"
     volumes:
       - qdrantdata:/qdrant/storage
-
     networks:
       - backend
-
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/localhost/6333'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 120s
     restart: always
+
+  restore-mongo:
+    image: mongo:7-jammy
+    container_name: chess-coach-restore-mongo
+    env_file:
+      - ./env/.env.mongodb
+    volumes:
+      - ../data:/restore:ro
+    networks:
+      - backend
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -e
+        AUTH="--host mongodb --username $$MONGO_INITDB_ROOT_USERNAME --password $$MONGO_INITDB_ROOT_PASSWORD --authenticationDatabase admin"
+        FILE=/restore/seed/mongo
+        COUNT=$$(mongosh $$AUTH --quiet --eval "db.getSiblingDB('chess-coach').puzzles.estimatedDocumentCount()")
+        if [ "$$COUNT" -gt 0 ]; then
+          echo "[restore-mongo] puzzles already has $$COUNT documents, skipping."
+          exit 0
+        fi
+        if [ ! -f "$$FILE" ]; then
+          echo "[restore-mongo] Error: data/seed/mongo not found."
+          exit 1
+        fi
+        MAGIC=$$(head -c 4 "$$FILE" | od -An -tx1 | tr -d ' \n')
+        FIRST=$$(head -c 1 "$$FILE")
+        if [ "$${MAGIC:0:4}" = "1f8b" ]; then
+          echo "[restore-mongo] Detected gzip archive."
+          mongorestore $$AUTH --archive="$$FILE" --gzip --nsInclude='chess-coach.puzzles'
+        elif [ "$$MAGIC" = "6de29981" ]; then
+          echo "[restore-mongo] Detected mongodump archive."
+          mongorestore $$AUTH --archive="$$FILE" --nsInclude='chess-coach.puzzles'
+        elif [ "$$FIRST" = "{" ] || [ "$$FIRST" = "[" ]; then
+          echo "[restore-mongo] Detected JSON export."
+          mongoimport $$AUTH --db chess-coach --collection puzzles --file "$$FILE"
+        else
+          echo "[restore-mongo] Detected raw BSON."
+          mongorestore $$AUTH --db chess-coach --collection puzzles "$$FILE"
+        fi
+        echo "[restore-mongo] Done."
+    restart: "no"
+
+  app:
+    build:
+      context: ..
+      dockerfile: docker/chess-coach/Dockerfile
+    image: chess-coach-app
+    container_name: chess-coach
+    command: ["app"]
+    ports:
+      - "8000:8000"
+      - "5173:5173"
+    volumes:
+      - ../data:/app/data
+      - hfcache:/root/.cache/huggingface
+    env_file:
+      - ./env/.env.app
+    environment:
+      MONGO_HOST: mongodb
+      QDRANT_URL: http://qdrant:6333
+      QDRANT_COLLECTION: puzzles
+      PYTHONUNBUFFERED: "1"
+      HF_HUB_OFFLINE: "0"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+      restore-mongo:
+        condition: service_completed_successfully
+    networks:
+      - backend
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import urllib.request
+          urllib.request.urlopen('http://localhost:8000/health', timeout=3)
+          urllib.request.urlopen('http://localhost:5173/', timeout=3)
+      interval: 10s
+      timeout: 8s
+      retries: 5
+      start_period: 120s
+    restart: unless-stopped
 
 networks:
   backend:
@@ -42,3 +132,5 @@ networks:
 volumes:
   mongodata:
   qdrantdata:
+  hfcache:
+  
