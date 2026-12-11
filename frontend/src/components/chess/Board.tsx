@@ -18,6 +18,22 @@ const NO_ARROWS: never[] = [];
 const SQUARE_PERCENT = 12.5;
 const MATE_GLYPH_STYLE = { "--c": "var(--loss)" } as CSSProperties;
 
+const PIECES = ["wP", "wN", "wB", "wR", "wQ", "wK", "bP", "bN", "bB", "bR", "bQ", "bK"];
+
+const CUSTOM_PIECES = Object.fromEntries(
+  PIECES.map((piece) => [
+    piece,
+    ({ squareWidth }: { squareWidth: number }) => (
+      <img
+        src={`/pieces/${piece}.svg`}
+        alt=""
+        draggable={false}
+        style={{ width: squareWidth, height: squareWidth }}
+      />
+    ),
+  ]),
+);
+
 export interface Badge {
   square: string;
   classification: Classification | null;
@@ -73,6 +89,7 @@ function Board({
         customLightSquareStyle={LIGHT_SQUARE}
         customNotationStyle={NOTATION}
         customBoardStyle={FLAT_BOARD}
+        customPieces={CUSTOM_PIECES}
       />
       {marks.map((square) => (
         <div

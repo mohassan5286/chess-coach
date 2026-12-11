@@ -1,6 +1,6 @@
 import type { Color } from "@/api/types";
 import Button from "@/components/ui/Button";
-import { PROMOTIONS, type Promotion } from "./trainerConfig";
+import { PROMOTIONS, pieceSrc, type Promotion } from "./trainerConfig";
 
 interface Props {
   color: Color;
@@ -19,7 +19,7 @@ export default function PromotionPicker({ color, onPick, onCancel }: Props) {
           title={piece.label}
           onClick={() => onPick(piece.value)}
         >
-          <span className="piece">{color === "white" ? piece.white : piece.black}</span>
+          <img className="piece" src={pieceSrc(color, piece.value)} alt="" width={40} height={40} />
         </Button>
       ))}
       <Button variant="plain" icon="close" aria-label="Cancel" onClick={onCancel} />

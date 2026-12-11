@@ -9,9 +9,7 @@ interface Props {
 export default function EmptyState({ title, children, action }: Props) {
   return (
     <div className="panel empty">
-      <span className="glyph-big" aria-hidden="true">
-        ♟
-      </span>
+      <img className="glyph-big" src="/pieces/bP.svg" alt="" aria-hidden="true" width={64} height={64} />
       <h2>{title}</h2>
       {children && <p>{children}</p>}
       {action}
