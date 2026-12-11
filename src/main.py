@@ -1,8 +1,5 @@
 import os
 
-os.environ["HF_HUB_OFFLINE"] = "1"
-os.environ["HF_HUB_VERBOSITY"] = "error"
-
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
