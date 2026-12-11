@@ -1,0 +1,2 @@
+LLM_PROVIDER=cohere
+COHERE_API_KEY=your_cohere_api_key
