@@ -1,0 +1,30 @@
+[Unit]
+Description=Chess Coach Docker Service
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+
+User=github_user
+Group=docker
+
+WorkingDirectory=/home/github_user/workspace/chess-coach
+
+TimeoutStartSec=1800
+TimeoutStopSec=120
+
+# Clean state before starting (keeps images and volumes)
+ExecStartPre=-/usr/bin/docker compose -f docker/docker-compose.yml down --remove-orphans
+
+# Build, start, and wait until every service is healthy (fails if any is not)
+ExecStart=/usr/bin/docker compose -f docker/docker-compose.yml up --build -d --wait --wait-timeout 600
+
+ExecStop=/usr/bin/docker compose -f docker/docker-compose.yml down --remove-orphans
+
+ExecReload=/usr/bin/docker compose -f docker/docker-compose.yml up -d --wait --wait-timeout 600
+
+[Install]
+WantedBy=multi-user.target

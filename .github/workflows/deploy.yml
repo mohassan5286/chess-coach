@@ -1,0 +1,31 @@
+name: Deploy Chess Coach Stack
+
+on:
+  push:
+    branches:
+      - ci-cd-deployment
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Execute deployment via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.HOST_IP }}
+          username: ${{ secrets.HOST_USERNAME }}
+          key: ${{ secrets.HOST_SSH_KEY }}
+          port: ${{ secrets.HOST_PORT }}
+          command_timeout: 40m
+          script_stop: true
+          script: |
+            # Navigate to your project directory
+            cd /home/github_user/workspace/chess-coach
+
+            # Pull the latest changes from GitHub
+            git pull
+
+            # Restart the Docker stack using the systemd service
+            sudo systemctl restart chess-coach.service
