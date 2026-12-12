@@ -28,4 +28,4 @@ ExecReload=/usr/bin/docker compose -f docker/docker-compose.yml up -d --wait --w
 
 [Install]
 WantedBy=multi-user.target
- 
+

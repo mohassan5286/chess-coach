@@ -29,4 +29,4 @@ jobs:
 
             # Restart the Docker stack using the systemd service
             sudo systemctl restart chess-coach.service
- 
+
